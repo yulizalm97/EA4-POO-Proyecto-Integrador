@@ -1,0 +1,105 @@
+@startuml name
+' Configuración visual del diagrama
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+title Diagrama de Clases - Cafetería y Cálculo de Descuentos
+
+' --- PUNTO DE ENTRADA ---
+class App {
+    + {static} main(args : String[]) : void
+}
+
+' --- CAPA DE VISTA (GUI) ---
+class VentanaDescuentos extends JFrame implements ActionListener {
+    - tipoProducto : JComboBox<String>
+    - nombreProducto : JTextField
+    - monto : JTextField
+    - calcular : JButton
+    - resultado : JTextArea
+    - calculadora : CalculadoraDescuento
+    - probador : ProbadorConexion
+    + VentanaDescuentos()
+    - construirInterfaz() : void
+    - verificarConexion() : void
+    + actionPerformed(e : ActionEvent) : void
+}
+
+' --- JERARQUÍA DE DOMINIO (HERENCIA Y POLIMORFISMO) ---
+abstract class Producto {
+    - nombre : String
+    - precio : double
+    + Producto(nombre : String, precio : double)
+    + getNombre() : String
+    + getPrecio() : double
+    + {abstract} descripcion() : String
+}
+
+class Bebida {
+    + Bebida(nombre : String, precio : double)
+    + descripcion() : String
+}
+
+class Comida {
+    + Comida(nombre : String, precio : double)
+    + descripcion() : String
+}
+
+' --- LÓGICA DE DESCUENTOS (SOLID Y LAMBDAS) ---
+interface ReglaDescuento <<FunctionalInterface>> {
+    + aplicar(total : double) : double
+}
+
+class Descuentos <<Utility>> {
+    + {static} MAYOR_A_10 : ReglaDescuento
+}
+
+class CalculadoraDescuento {
+    - regla : ReglaDescuento
+    + CalculadoraDescuento(regla : ReglaDescuento)
+    + calcular(monto : double) : double
+}
+
+' --- CAPA DE PERSISTENCIA (JDBC) ---
+class ResultadoConexion <<record>> {
+    + exito() : boolean
+    + mensaje() : String
+}
+
+class ProbadorConexion {
+    + probar(url : String, usuario : String, clave : String) : ResultadoConexion
+}
+
+' --- CLASES ESTÁNDAR DE JAVA ---
+class JFrame <<Swing>>
+interface ActionListener <<AWT>> {
+    + actionPerformed(e : ActionEvent) : void
+}
+
+' --- RELACIONES ---
+' Arranque
+App ..> VentanaDescuentos : <<crea>>
+
+' Herencia de Producto
+Producto <|-- Bebida : Hereda
+Producto <|-- Comida : Hereda
+
+' Uso de Producto en la GUI
+VentanaDescuentos ..> Producto : <<usa>>
+VentanaDescuentos ..> Bebida : <<instancia>>
+VentanaDescuentos ..> Comida : <<instancia>>
+
+' Lógica de Descuentos (Inyección y Lambda)
+CalculadoraDescuento o--> "1" ReglaDescuento : tiene
+Descuentos ..> ReglaDescuento : <<implementa lambda>>
+VentanaDescuentos *--> "1" CalculadoraDescuento : usa
+VentanaDescuentos ..> Descuentos : <<obtiene regla>>
+
+' Conexión a Base de Datos
+VentanaDescuentos *--> "1" ProbadorConexion : usa
+ProbadorConexion ..> ResultadoConexion : <<devuelve>>
+VentanaDescuentos ..> ResultadoConexion : <<lee estado>>
+
+@enduml
